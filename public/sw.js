@@ -1,5 +1,5 @@
 // 이슈레이더 서비스워커: 앱 화면은 오프라인에서도 열리고, 뉴스(/api)는 항상 새로 받아와요.
-const CACHE = "issueradar-v5";
+const CACHE = "issueradar-v7";
 const SHELL = ["/", "/index.html", "/manifest.webmanifest", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 self.addEventListener("install", (e) => {

@@ -38,12 +38,17 @@ main{padding:12px 12px calc(env(safe-area-inset-bottom) + 28px);max-width:720px;
 .chip.on{border-color:var(--accent);color:var(--accent);font-weight:700}
 .card{background:var(--card);border-radius:14px;padding:14px 14px 12px;margin-bottom:10px;box-shadow:0 1px 2px rgba(0,0,0,.05);display:block;color:inherit;text-decoration:none;position:relative}
 .card:active{background:#fafafa}
-.card h3{margin:0 30px 6px 0;font-size:16px;line-height:1.42;font-weight:700;letter-spacing:-.2px}
-.card p{margin:0 0 8px;color:#4b5563;font-size:13.5px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card{display:flex;gap:12px;align-items:flex-start}
+.cbody{flex:1;min-width:0}
+.thumb{flex:none;width:96px;height:72px;border-radius:10px;overflow:hidden;background:#f3f4f6;display:flex;align-items:center;justify-content:center;font-size:28px;margin-top:2px}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.cat{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:2px 7px;margin-bottom:6px}
+.card h3{margin:0 0 6px 0;font-size:16px;line-height:1.42;font-weight:700;letter-spacing:-.2px}
+.card p{margin:0 0 8px;color:#4b5563;font-size:13.5px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .info{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--sub)}
 .tag{background:#f3f4f6;border-radius:6px;padding:2px 6px;color:#374151}
 .new{background:var(--accent);color:#fff;border-radius:6px;padding:1px 6px;font-weight:700;font-size:11px}
-.star{position:absolute;top:8px;right:6px;border:0;background:none;font-size:20px;color:#d1d5db;padding:6px;cursor:pointer;line-height:1}
+.star{margin-left:auto;border:0;background:none;font-size:19px;color:#d1d5db;padding:0 2px;cursor:pointer;line-height:1}
 .star.on{color:#f59e0b}
 .empty{text-align:center;color:var(--sub);padding:56px 12px;font-size:14px;line-height:1.7}
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;z-index:20}
@@ -69,6 +74,31 @@ textarea{width:100%;min-height:130px;border:1px solid var(--line);border-radius:
 .kind{border-radius:6px;padding:1px 6px;font-weight:700;font-size:11px}
 .kind.blog{background:#e8f5e9;color:#2e7d32}.kind.cafe{background:#e3f2fd;color:#1565c0}
 .note{background:#fff8e1;color:#8a6d00;border-radius:10px;padding:10px 12px;font-size:13px;margin-bottom:10px}
+.card{cursor:pointer}
+.card p.sum:empty{display:none}
+.detail{position:fixed;inset:0;z-index:25;background:#fff;display:flex;flex-direction:column;transform:translateY(100%);transition:transform .22s ease;visibility:hidden}
+.detail.show{transform:none;visibility:visible}
+.dtop{display:flex;align-items:center;padding:calc(env(safe-area-inset-top) + 10px) 12px 8px;border-bottom:1px solid #f1f2f4}
+.iconbtn.light{background:#f3f4f6;color:var(--ink)}
+.dbody{flex:1;overflow-y:auto;padding:16px 18px 24px;max-width:720px;width:100%;margin:0 auto;box-sizing:border-box}
+.dtitle{font-size:21px;line-height:1.4;margin:4px 0 8px;letter-spacing:-.3px}
+.hero{margin:14px 0 4px;border-radius:14px;overflow:hidden;background:#f3f4f6}
+.hero img{width:100%;max-height:200px;object-fit:cover;display:block}
+.dsum{margin-top:16px;background:#f8f9fb;border-radius:14px;padding:16px}
+.dlabel{font-size:13px;font-weight:800;color:var(--accent);margin-bottom:10px}
+.dsum .lead{font-size:16.5px;font-weight:700;line-height:1.5;margin-bottom:10px}
+.dsum ul{margin:0;padding-left:18px}
+.dsum li{font-size:15px;line-height:1.65;margin-bottom:6px;color:#1f2937}
+.dsum p{font-size:15px;line-height:1.7;color:#374151;margin:0 0 8px}
+.dsum p.pre{color:#6b7280}
+.tip{margin-top:12px;background:#fff4e5;color:#9a3412;border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.55;font-weight:600}
+.aino{margin-top:12px;font-size:11.5px;color:#9ca3af}
+.loadingtxt{font-size:14px;color:#6b7280;animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.4}}
+.dbar{display:flex;gap:8px;padding:10px 14px calc(env(safe-area-inset-bottom) + 12px);border-top:1px solid #f1f2f4;max-width:720px;width:100%;margin:0 auto;box-sizing:border-box}
+.dbar button{padding:14px;border-radius:12px;border:0;font:inherit;font-weight:700;font-size:15px;cursor:pointer}
+.dbar .ghost{flex:none;width:96px}
+.dbar .primary{flex:1}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);transform:translateX(-50%);background:#111827;color:#fff;padding:10px 14px;border-radius:10px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:30;max-width:90vw}
 .toast.show{opacity:1}
 </style>
@@ -118,6 +148,18 @@ textarea{width:100%;min-height:130px;border:1px solid var(--line);border-radius:
     </div>
   </div>
 </div>
+<div class="detail" id="detail">
+  <div class="dtop">
+    <button class="iconbtn light" id="dclose" aria-label="닫기">←</button>
+    <span style="flex:1"></span>
+    <button class="iconbtn light" id="dshare" aria-label="공유">↗</button>
+  </div>
+  <div class="dbody" id="dbody"></div>
+  <div class="dbar">
+    <button class="ghost" id="dsave">☆ 저장</button>
+    <button class="primary" id="dopen">기사 원문 보기 →</button>
+  </div>
+</div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -134,6 +176,11 @@ const CATS = [
   { id: "trend", name: "📈 트렌드",     kw: ["소비 트렌드", "MZ세대 트렌드", "팝업스토어", "편의점 신상", "디저트 유행", "유통가"] },
   { id: "saved", name: "⭐ 저장",       mode: "saved" },
 ];
+const CAT_COLOR = {
+  fnb: ["#fff1e6", "#c2410c"], fc: ["#eef2ff", "#4338ca"], poke: ["#ecfdf5", "#047857"], lol: ["#f5f3ff", "#6d28d9"],
+  soc: ["#f1f5f9", "#334155"], hot: ["#fef2f2", "#b91c1c"], meme: ["#fefce8", "#a16207"], trend: ["#ecfeff", "#0e7490"],
+  foryou: ["#fff7ed", "#c2410c"], search: ["#f3f4f6", "#374151"],
+};
 const STALE_MS = 5 * 60 * 1000;      // 5분 지나면 탭 열 때 새로 불러오기
 const AUTO_MS = 10 * 60 * 1000;      // 화면 켜져 있으면 10분마다 자동 새로고침
 
@@ -351,34 +398,234 @@ function show() {
   list.appendChild(frag);
 }
 
+function catInfo(id) {
+  if (id === "search") return { name: "🔍 검색", emoji: "🔍" };
+  const c = CATS.find((x) => x.id === id);
+  return c ? { name: c.name, emoji: c.name.split(" ")[0] } : null;
+}
+// 기사가 어느 카테고리 이슈인지 판단 (키워드가 제목·검색어에 들어있는지로)
+function classify(it) {
+  const text = ((it.title || "") + " " + (it.keyword || "")).toLowerCase();
+  for (const c of CATS) {
+    if (!c.kw) continue;
+    for (const k of getKw(c)) if (text.includes(k.toLowerCase())) return c.id;
+  }
+  return null;
+}
+
+function catBadge(catId) {
+  const ci = catId ? catInfo(catId) : null;
+  if (!ci) return null;
+  const col = CAT_COLOR[catId] || CAT_COLOR.search;
+  const b = document.createElement("span");
+  b.className = "cat";
+  b.textContent = ci.name;
+  b.style.background = col[0];
+  b.style.color = col[1];
+  return b;
+}
+
 function card(it, saved, score) {
-  const a = document.createElement("a");
+  const a = document.createElement("div");
   a.className = "card";
-  a.href = it.link;
-  a.target = "_blank";
-  a.rel = "noopener noreferrer";
+  a.setAttribute("role", "button");
+  a.tabIndex = 0;
+  a.onclick = () => openDetail(it);
+
+  const body = document.createElement("div");
+  body.className = "cbody";
+  const badge = catBadge(it.cat);
+  if (badge) body.appendChild(badge);
   const h = document.createElement("h3");
   h.textContent = it.title;
-  a.appendChild(h);
-  if (it.desc) { const p = document.createElement("p"); p.textContent = it.desc; a.appendChild(p); }
+  body.appendChild(h);
+  const p = document.createElement("p");
+  p.className = "sum";
+  body.appendChild(p);
   const info = document.createElement("div");
   info.className = "info";
-  a.addEventListener("click", () => learn(it, 1));
   if (score >= 3) add(info, "span", "fav", "✨ 관심");
   if (it.date && Date.now() - new Date(it.date) < 3 * 3600e3) add(info, "span", "new", "NEW");
   if (it.type) add(info, "span", "kind " + it.type, it.type === "cafe" ? "카페" : "블로그");
   if (it.source) add(info, "span", "", it.source);
   if (it.date) add(info, "span", "", "· " + timeAgo(it.date));
-  if (it.keyword) add(info, "span", "tag", "#" + it.keyword);
-  a.appendChild(info);
   const s = document.createElement("button");
   s.className = "star" + (saved ? " on" : "");
   s.textContent = saved ? "★" : "☆";
   s.setAttribute("aria-label", "저장");
   s.onclick = (e) => { e.preventDefault(); e.stopPropagation(); toggleSave(it, s); };
-  a.appendChild(s);
+  info.appendChild(s);
+  body.appendChild(info);
+  a.appendChild(body);
+
+  const th = document.createElement("div");
+  th.className = "thumb";
+  a.appendChild(th);
+
+  // 요약·사진 채우기: 기사에 있으면 바로, 없으면 기사 페이지에서 찾아오기
+  const ci = it.cat ? catInfo(it.cat) : null;
+  const fallbackThumb = () => { th.textContent = ci ? ci.emoji : "📰"; const col = CAT_COLOR[it.cat]; th.style.background = col ? col[0] : "#f3f4f6"; };
+  const fill = (img, desc) => {
+    if (desc && !p.textContent) { p.textContent = desc; it.desc = it.desc || desc; }
+    if (img && !th.querySelector("img")) { it.image = it.image || img; setImg(th, img, fallbackThumb); }
+  };
+  fallbackThumb();
+  fill(it.image, it.desc);
+  if (!it.image || !it.desc) {
+    const og = ogGet(it.link);
+    if (og) fill(og.i, og.d);
+    else { th.dataset.og = it.link; th._fill = fill; ogObserver.observe(th); }
+  }
   return a;
 }
+function setImg(th, src, onFail) {
+  const im = new Image();
+  im.loading = "lazy";
+  im.referrerPolicy = "no-referrer";
+  im.alt = "";
+  im.onerror = () => { im.remove(); onFail(); };
+  im.src = src;
+  th.textContent = "";
+  th.style.background = "#f3f4f6";
+  th.appendChild(im);
+}
+
+// ===== 기사 대표 사진·요약 찾기 (화면에 보이는 카드만, 동시에 4개씩) =====
+let ogMap = store.get("og2") || {};
+function ogGet(link) { return ogMap[link]; }
+function ogPut(link, i, d) {
+  ogMap[link] = { i: i || "", d: d || "" };
+  const keys = Object.keys(ogMap);
+  if (keys.length > 600) for (const k of keys.slice(0, keys.length - 500)) delete ogMap[k];
+  store.set("og2", ogMap);
+}
+const ogQueue = [];
+let ogActive = 0;
+const ogObserver = "IntersectionObserver" in window
+  ? new IntersectionObserver((entries) => {
+      for (const e of entries) if (e.isIntersecting) { ogObserver.unobserve(e.target); ogQueue.push(e.target); }
+      ogPump();
+    }, { rootMargin: "300px" })
+  : { observe() {}, unobserve() {} };
+function ogPump() {
+  while (ogActive < 4 && ogQueue.length) {
+    const th = ogQueue.shift();
+    const link = th.dataset.og;
+    if (!link || !th.isConnected) continue;
+    ogActive++;
+    fetch("/api/news?mode=og&url=" + encodeURIComponent(link))
+      .then((r) => (r.ok ? r.json() : {}))
+      .catch(() => ({}))
+      .then((j) => {
+        ogPut(link, j.image, j.desc);
+        if (th.isConnected && th._fill) th._fill(j.image, j.desc);
+      })
+      .finally(() => { ogActive--; ogPump(); });
+  }
+}
+
+// ===== 기사 상세 (AI 요약 → 원문 보기) =====
+let sumMap = store.get("sum") || {};
+let detailItem = null;
+function openDetail(it) {
+  detailItem = it;
+  learn(it, 1);
+  const d = $("detail");
+  const box = $("dbody");
+  box.textContent = "";
+  box.scrollTop = 0;
+
+  const badge = catBadge(it.cat);
+  if (badge) box.appendChild(badge);
+  add(box, "h2", "dtitle", it.title);
+  const meta = document.createElement("div");
+  meta.className = "info";
+  if (it.type) add(meta, "span", "kind " + it.type, it.type === "cafe" ? "카페" : "블로그");
+  if (it.source) add(meta, "span", "", it.source);
+  if (it.date) add(meta, "span", "", "· " + timeAgo(it.date));
+  box.appendChild(meta);
+
+  const hero = document.createElement("div");
+  hero.className = "hero";
+  const showHero = (src) => {
+    if (!src || hero.querySelector("img")) return;
+    const im = new Image();
+    im.referrerPolicy = "no-referrer";
+    im.alt = "";
+    im.onerror = () => hero.remove();
+    im.src = src;
+    hero.appendChild(im);
+    if (!hero.isConnected) box.insertBefore(hero, sec);
+  };
+
+  const sec = document.createElement("div");
+  sec.className = "dsum";
+  box.appendChild(sec);
+  showHero(it.image || (ogGet(it.link) || {}).i);
+
+  const renderSummary = (text) => {
+    sec.textContent = "";
+    const lines = text.split("\n").map((l) => l.trim()).filter(Boolean);
+    add(sec, "div", "dlabel", "⚡ AI 요약");
+    let ul = null;
+    lines.forEach((l, i) => {
+      if (l.startsWith("💡")) { add(sec, "div", "tip", l); return; }
+      if (/^[•\-\*·]\s*/.test(l)) {
+        if (!ul) { ul = document.createElement("ul"); sec.appendChild(ul); }
+        add(ul, "li", "", l.replace(/^[•\-\*·]\s*/, ""));
+      } else if (i === 0) add(sec, "div", "lead", l.replace(/^\*+|\*+$/g, ""));
+      else add(sec, "p", "", l);
+    });
+    add(sec, "div", "aino", "AI가 기사 본문을 바탕으로 정리한 내용이에요. 정확한 내용은 원문에서 확인하세요.");
+  };
+  const renderPlain = (desc, reason) => {
+    sec.textContent = "";
+    add(sec, "div", "dlabel", it.type ? "📝 글 미리보기" : "📝 기사 요약");
+    add(sec, "p", "", desc || it.desc || "요약 정보가 없어요. 아래 버튼으로 원문을 확인해 주세요.");
+    if (reason) add(sec, "div", "aino", reason);
+  };
+
+  if (it.type) {
+    // 블로그·카페 글은 카카오 정책상 AI 요약 대신 미리보기만 보여줘요
+    renderPlain(it.desc);
+  } else if (sumMap[it.link]) {
+    renderSummary(sumMap[it.link]);
+  } else {
+    sec.textContent = "";
+    add(sec, "div", "dlabel", "⚡ AI 요약");
+    if (it.desc) add(sec, "p", "pre", it.desc);
+    add(sec, "div", "loadingtxt", "AI가 기사를 읽고 요약하는 중이에요…");
+    fetch("/api/news?mode=summary&url=" + encodeURIComponent(it.link) + "&title=" + encodeURIComponent(it.title))
+      .then((r) => (r.ok ? r.json() : {}))
+      .catch(() => ({}))
+      .then((j) => {
+        if (detailItem !== it) return;
+        showHero(j.image);
+        if (j.summary) {
+          sumMap[it.link] = j.summary;
+          const ks = Object.keys(sumMap);
+          if (ks.length > 200) for (const k of ks.slice(0, ks.length - 150)) delete sumMap[k];
+          store.set("sum", sumMap);
+          renderSummary(j.summary);
+        } else renderPlain(j.desc || it.desc, j.reason || "AI 요약을 만들지 못했어요.");
+      });
+  }
+
+  const saved = (store.get("saved") || []).some((x) => x.link === it.link);
+  $("dsave").textContent = saved ? "★ 저장됨" : "☆ 저장";
+  $("dopen").textContent = it.type ? "글 원문 보기 →" : "기사 원문 보기 →";
+  d.classList.add("show");
+  document.body.style.overflow = "hidden";
+  if (!history.state || !history.state.detail) history.pushState({ detail: true }, "");
+}
+function closeDetail(fromPop) {
+  if (!$("detail").classList.contains("show")) return;
+  $("detail").classList.remove("show");
+  document.body.style.overflow = "";
+  detailItem = null;
+  if (!fromPop && history.state && history.state.detail) history.back();
+}
+window.addEventListener("popstate", () => closeDetail(true));
 function add(parent, tagName, cls, text) {
   const el = document.createElement(tagName);
   if (cls) el.className = cls;
@@ -395,6 +642,22 @@ function toggleSave(it, btn) {
   if (cur === "saved") show();
   else { const on = i < 0; btn.classList.toggle("on", on); btn.textContent = on ? "★" : "☆"; }
 }
+
+$("dclose").onclick = () => closeDetail();
+$("dopen").onclick = () => { if (detailItem) { learn(detailItem, 0.5); window.open(detailItem.link, "_blank", "noopener"); } };
+$("dsave").onclick = () => {
+  if (!detailItem) return;
+  toggleSave(detailItem, { classList: { toggle() {} } });
+  const saved = (store.get("saved") || []).some((x) => x.link === detailItem.link);
+  $("dsave").textContent = saved ? "★ 저장됨" : "☆ 저장";
+  if (cur !== "saved") show();
+};
+$("dshare").onclick = () => {
+  if (!detailItem) return;
+  const data = { title: detailItem.title, url: detailItem.link };
+  if (navigator.share) navigator.share(data).catch(() => {});
+  else { try { navigator.clipboard.writeText(detailItem.link); toast("링크를 복사했어요"); } catch (e) {} }
+};
 
 // ===== 불러오기 =====
 async function api(params) {
@@ -459,6 +722,9 @@ async function load(id) {
         needKey: S && S.needKey,
       };
     }
+    // 카테고리 표시용 태그
+    const tagAs = (c.kw && !c.temp) || c.mode === "trends" ? c.id : null;
+    for (const it of data.items || []) it.cat = it.cat || tagAs || classify(it) || (c.temp ? "search" : c.mode === "foryou" ? "foryou" : null);
     data.at = Date.now();
     mem[key] = data;
     if (id !== "search") store.set("cache:" + key, data);
@@ -578,11 +844,29 @@ document.addEventListener("visibilitychange", () => {
   setToday();
   const d = getData(cur);
   if (cur !== "saved" && (!d || Date.now() - (d.at || 0) > STALE_MS)) load(cur, true);
+  setTimeout(prefetchAll, 2000);
 });
 
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+// ===== 다른 탭 미리 불러오기 (탭 넘길 때 바로 보이게) =====
+let prefetching = false;
+async function prefetchAll() {
+  if (prefetching) return;
+  prefetching = true;
+  try {
+    for (const c of CATS) {
+      if (c.mode === "saved" || c.id === cur) continue;
+      const d = getData(c.id);
+      if (d && Date.now() - (d.at || 0) < STALE_MS) continue;
+      await load(c.id);
+      await new Promise((r) => setTimeout(r, 400));
+    }
+  } finally { prefetching = false; }
+}
+
 setToday();
 select(cur);
+setTimeout(prefetchAll, 1500);
 </script>
 </body>
 </html>

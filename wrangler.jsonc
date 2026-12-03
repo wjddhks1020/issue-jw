@@ -3,5 +3,6 @@
   "main": "src/index.js",
   "compatibility_date": "2025-09-01",
   "assets": { "directory": "./public", "binding": "ASSETS" },
+  "ai": { "binding": "AI" },
   "keep_vars": true
 }

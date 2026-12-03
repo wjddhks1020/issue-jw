@@ -20,6 +20,8 @@ export async function onRequestGet({ request, env }) {
   const mode = url.searchParams.get("mode") || "search";
   try {
     if (mode === "trends") return json(await getTrends());
+    if (mode === "og") return json(await ogImage(url.searchParams.get("url") || ""), 200, 86400);
+    if (mode === "summary") return json(await summarize(url.searchParams.get("url") || "", url.searchParams.get("title") || "", env), 200, 86400);
     const q = (url.searchParams.get("q") || "")
       .split("|").map((s) => s.trim()).filter(Boolean).slice(0, MAX_KEYWORDS);
     if (!q.length) return json({ error: "키워드가 없어요" }, 400);
@@ -68,7 +70,7 @@ async function firstWorking(sources) {
 
 async function get(url, init = {}) {
   const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), 7000);
+  const t = setTimeout(() => ctrl.abort(), init.timeout || 5000);
   try {
     const r = await fetch(url, { ...init, headers: { ...HEADERS, ...(init.headers || {}) }, signal: ctrl.signal });
     return r;
@@ -101,8 +103,8 @@ async function searchAll(keywords, env) {
 function searchOne(q, env) {
   const list = [];
   if (env.NAVER_CLIENT_ID && env.NAVER_CLIENT_SECRET) list.push(["네이버 뉴스", () => naver(q, env)]);
+  list.push(["빙 뉴스", () => bingNews(q)]);   // 사진·요약이 같이 와서 1순위
   list.push(["구글 뉴스", () => googleNews(q)]);
-  list.push(["빙 뉴스", () => bingNews(q)]);
   return firstWorking(list).then((r) => ({ ...r, items: r.items.map((it) => ({ ...it, keyword: q })) }));
 }
 
@@ -151,7 +153,9 @@ function parseBing(xml) {
       if (real) link = real;
     } catch {}
     const src = tag(x, "News:Source") || sourceName(link);
-    return { title: tag(x, "title"), desc: tag(x, "description"), link, source: src, date: toISO(tag(x, "pubDate")) };
+    let image = tag(x, "News:Image");
+    if (image) image = image.replace(/^http:/, "https:") + (image.includes("?") ? "&" : "?") + "w=320&h=200&c=7";
+    return { title: tag(x, "title"), desc: tag(x, "description"), link, source: src, image, date: toISO(tag(x, "pubDate")) };
   });
 }
 
@@ -196,10 +200,122 @@ async function kakao(type, q, env) {
     desc: clean(d.contents),
     link: d.url,
     source: d.blogname || d.cafename || "",
+    image: d.thumbnail || "",
     type,
     date: toISO(d.datetime),
     keyword: q,
   }));
+}
+
+// ---------- 기사 대표 사진 (og:image) ----------
+const NO_OG = /(^|\.)news\.google\.com$|(^|\.)bing\.com$/;
+function ogImage(target) {
+  let u;
+  try { u = new URL(target); } catch { return { image: "" }; }
+  if (!/^https?:$/.test(u.protocol) || NO_OG.test(u.hostname)) return { image: "" };
+  return cached("og:" + u.href, async () => {
+    const r = await get(u.href, { timeout: 4000, headers: { Accept: "text/html,*/*" } });
+    if (!r.ok || !r.body) return { image: "" };
+    // 페이지 앞부분(최대 120KB)만 읽어서 대표 사진 주소 찾기
+    const reader = r.body.getReader();
+    const dec = new TextDecoder();
+    let html = "";
+    while (html.length < 120000) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      html += dec.decode(value, { stream: true });
+      if (/<\/head>/i.test(html)) break;
+    }
+    try { reader.cancel(); } catch {}
+    const m =
+      html.match(/<meta[^>]+(?:property|name)=["'](?:og:image|twitter:image)(?::src)?["'][^>]*content=["']([^"']+)["']/i) ||
+      html.match(/<meta[^>]+content=["']([^"']+)["'][^>]*(?:property|name)=["'](?:og:image|twitter:image)["']/i);
+    const dm =
+      html.match(/<meta[^>]+(?:property|name)=["'](?:og:description|description)["'][^>]*content=["']([^"']+)["']/i) ||
+      html.match(/<meta[^>]+content=["']([^"']+)["'][^>]*(?:property|name)=["'](?:og:description|description)["']/i);
+    const desc = dm ? clean(dm[1]).slice(0, 220) : "";
+    if (!m) return { image: "", desc };
+    let img = decode(m[1].trim());
+    try { img = new URL(img, u.href).href.replace(/^http:/, "https:"); } catch { return { image: "", desc }; }
+    return { image: img, desc };
+  }).catch(() => ({ image: "" }));
+}
+
+// ---------- AI 요약 (Cloudflare Workers AI, 무료 한도 안에서) ----------
+const AI_MODELS = ["@cf/google/gemma-4-26b-a4b-it", "@cf/zai-org/glm-4.7-flash", "@cf/meta/llama-3.1-8b-instruct"];
+
+async function articleText(u) {
+  const r = await get(u.href, { timeout: 6000, headers: { Accept: "text/html,*/*" } });
+  if (!r.ok || !r.body) throw new Error(`article ${r.status}`);
+  const buf = new Uint8Array(await r.arrayBuffer()).slice(0, 300000);
+  let html = new TextDecoder("utf-8").decode(buf);
+  const cs = ((r.headers.get("content-type") || "") + html.slice(0, 3000)).match(/charset=["']?(euc-kr|ks_c_5601-1987|cp949)/i);
+  if (cs) { try { html = new TextDecoder("euc-kr").decode(buf); } catch {} }
+  const meta = (name) => {
+    const m = html.match(new RegExp(`<meta[^>]+(?:property|name)=["']${name}["'][^>]*content=["']([^"']+)["']`, "i")) ||
+      html.match(new RegExp(`<meta[^>]+content=["']([^"']+)["'][^>]*(?:property|name)=["']${name}["']`, "i"));
+    return m ? clean(m[1]) : "";
+  };
+  const image = meta("og:image");
+  const desc = meta("og:description") || meta("description");
+  const body = html
+    .replace(/<(script|style|noscript|header|footer|nav|aside|form|iframe|svg)[\s\S]*?<\/\1>/gi, " ")
+    .replace(/<br\s*\/?>|<\/(p|div|li|h\d)>/gi, "\n")
+    .replace(/<[^>]+>/g, " ");
+  const seen = new Set();
+  const lines = [];
+  let len = 0;
+  for (let line of decode(body).split("\n")) {
+    line = line.replace(/\s+/g, " ").trim();
+    if (line.length < 35 || !/[가-힣]/.test(line) || seen.has(line)) continue;
+    if (/저작권|무단|전재|재배포|구독|로그인|Copyright|기자\s*=|ⓒ|©/.test(line) && line.length < 80) continue;
+    seen.add(line);
+    lines.push(line);
+    len += line.length;
+    if (len > 3500) break;
+  }
+  return { text: lines.join("\n"), image: image ? new URL(image, u.href).href.replace(/^http:/, "https:") : "", desc };
+}
+
+async function runAI(env, messages) {
+  let lastErr;
+  for (const model of AI_MODELS) {
+    try {
+      const out = await env.AI.run(model, { messages, max_tokens: 500, temperature: 0.3 });
+      const text = out?.response ?? out?.choices?.[0]?.message?.content ?? out?.result?.response ?? "";
+      if (String(text).trim()) return String(text).trim();
+    } catch (e) { lastErr = e; }
+  }
+  throw lastErr || new Error("AI 응답 없음");
+}
+
+function summarize(target, title, env) {
+  let u;
+  try { u = new URL(target); } catch { return { summary: "", reason: "주소 오류" }; }
+  return cached("sum:" + u.href, async () => {
+    if (NO_OG.test(u.hostname)) return { summary: "", reason: "이 기사는 원문 페이지를 열 수 없어 요약을 못 만들어요." };
+    const art = await articleText(u);
+    if (!env.AI) return { summary: "", image: art.image, desc: art.desc, reason: "AI 연결이 아직 안 되어 있어요." };
+    if (art.text.length < 150) return { summary: "", image: art.image, desc: art.desc, reason: "본문을 읽지 못했어요." };
+    const summary = await runAI(env, [
+      {
+        role: "system",
+        content:
+          "너는 한국어 뉴스 요약 도우미야. 독자는 프랜차이즈 F&B 브랜드의 슈퍼바이저(SV)야. " +
+          "기사 본문에 있는 내용만 사용하고, 추측하거나 지어내지 마. 광고·관련기사·기자 정보는 무시해.",
+      },
+      {
+        role: "user",
+        content:
+          `기사 제목: ${title}\n\n기사 본문:\n${art.text}\n\n` +
+          "아래 형식으로만 답해줘. 다른 말은 쓰지 마.\n" +
+          "첫 줄: 기사 핵심을 한 문장으로 (40자 안팎)\n" +
+          "그 다음: '• '로 시작하는 핵심 내용 3~5줄 (각 한 문장, 숫자·이름·날짜 등 구체적 사실 위주)\n" +
+          "마지막 줄(선택): 프랜차이즈·외식 매장 운영에 참고할 점이 분명히 있을 때만 '💡 '로 시작해 한 줄. 없으면 쓰지 마.",
+      },
+    ]);
+    return { summary, image: art.image, desc: art.desc };
+  }).catch((e) => ({ summary: "", reason: "요약을 만들지 못했어요. (" + String(e?.message || e).slice(0, 60) + ")" }));
 }
 
 // ---------- 뜨는 이슈 ----------
@@ -239,6 +355,7 @@ function parseTrends(xml) {
       title: tag(n, "ht:news_item_title"),
       link: tag(n, "ht:news_item_url"),
       source: tag(n, "ht:news_item_source"),
+      image: tag(n, "ht:news_item_picture"),
     })),
   }));
   const items = trends.flatMap((t) =>
@@ -298,9 +415,9 @@ function sourceName(link) {
   } catch { return ""; }
 }
 
-function json(body, status = 200) {
+function json(body, status = 200, maxAge = 60) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": status === 200 ? "public, max-age=60" : "no-store" },
+    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": status === 200 ? `public, max-age=${maxAge}` : "no-store" },
   });
 }
