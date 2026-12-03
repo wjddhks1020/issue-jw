@@ -1,0 +1,14 @@
+{
+  "name": "이슈레이더",
+  "short_name": "이슈레이더",
+  "description": "F&B·프랜차이즈·사회 이슈·밈을 한눈에",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#111827",
+  "theme_color": "#111827",
+  "lang": "ko",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
