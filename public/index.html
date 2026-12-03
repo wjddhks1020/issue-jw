@@ -63,6 +63,12 @@ textarea{width:100%;min-height:130px;border:1px solid var(--line);border-radius:
 .ibar i{display:block;height:100%;background:var(--accent);border-radius:4px}
 .iscore{width:34px;text-align:right;color:var(--sub);font-size:12px}
 .irow button{border:0;background:#f3f4f6;border-radius:8px;width:30px;height:30px;cursor:pointer;color:var(--sub)}
+.views{display:flex;gap:4px;margin:0 4px 10px;background:#e9ebef;border-radius:10px;padding:3px}
+.seg{flex:1;border:0;background:none;border-radius:8px;padding:7px 4px;font:inherit;font-size:13px;font-weight:600;color:#4b5563;cursor:pointer}
+.seg.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.kind{border-radius:6px;padding:1px 6px;font-weight:700;font-size:11px}
+.kind.blog{background:#e8f5e9;color:#2e7d32}.kind.cafe{background:#e3f2fd;color:#1565c0}
+.note{background:#fff8e1;color:#8a6d00;border-radius:10px;padding:10px 12px;font-size:13px;margin-bottom:10px}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);transform:translateX(-50%);background:#111827;color:#fff;padding:10px 14px;border-radius:10px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:30;max-width:90vw}
 .toast.show{opacity:1}
 </style>
@@ -84,6 +90,7 @@ textarea{width:100%;min-height:130px;border:1px solid var(--line);border-radius:
 
 <main>
   <div class="meta"><span id="updated"></span><button id="btnEdit">키워드 편집</button></div>
+  <div class="views" id="views"></div>
   <div class="kw" id="kw"></div>
   <div id="list"></div>
 </main>
@@ -123,7 +130,7 @@ const CATS = [
   { id: "lol",   name: "🎮 롤",        kw: ["LCK", "페이커", "T1 롤", "리그오브레전드", "롤드컵", "젠지 롤"] },
   { id: "soc",   name: "📰 사회 이슈",  kw: ["사회 논란", "사건사고", "정부 발표", "물가", "최저임금", "부동산"] },
   { id: "hot",   name: "🔥 뜨는 이슈",  mode: "trends" },
-  { id: "meme",  name: "😂 밈",        kw: ["밈", "유행어", "챌린지 화제", "온라인 커뮤니티 화제", "SNS 화제", "조회수 폭발"] },
+  { id: "meme",  name: "😂 밈",        view: "all", kw: ["밈", "유행어", "챌린지 화제", "온라인 커뮤니티 화제", "SNS 화제", "조회수 폭발"] },
   { id: "trend", name: "📈 트렌드",     kw: ["소비 트렌드", "MZ세대 트렌드", "팝업스토어", "편의점 신상", "디저트 유행", "유통가"] },
   { id: "saved", name: "⭐ 저장",       mode: "saved" },
 ];
@@ -219,7 +226,12 @@ function rerank(items) {
 
 function getCat(id) { return id === "search" ? searchCat : CATS.find((c) => c.id === id) || CATS[0]; }
 function getKw(c) { return c.temp ? c.kw : (store.get("kw:" + c.id) || c.kw); }
-function getData(id) { return mem[id] || (id !== "search" && store.get("cache:" + id)) || null; }
+// 보기 방식: news(뉴스) / social(블로그·카페) / all(전체)
+const VIEWS = [["news", "📰 뉴스"], ["social", "💬 블로그·카페"], ["all", "전체"]];
+function viewOf(c) { return (c && store.get("view:" + c.id)) || (c && c.view) || "news"; }
+function dkey(id) { return id + "|" + viewOf(getCat(id)); }
+function getData(id) { const k = dkey(id); return mem[k] || (id !== "search" && store.get("cache:" + k)) || null; }
+function clearCat(id) { for (const [v] of VIEWS) { delete mem[id + "|" + v]; store.del("cache:" + id + "|" + v); } }
 
 // ===== 탭 =====
 function renderTabs() {
@@ -253,6 +265,24 @@ function show() {
   $("btnEdit").style.display = (c.kw && !c.temp) || c.mode === "foryou" ? "" : "none";
   $("btnEdit").textContent = c.mode === "foryou" ? "관심사 관리" : "키워드 편집";
 
+  // 보기 전환 (뉴스 / 블로그·카페 / 전체)
+  const vb = $("views");
+  vb.textContent = "";
+  if (c.mode !== "saved") {
+    for (const [v, label] of VIEWS) {
+      const b = document.createElement("button");
+      b.className = "seg" + (viewOf(c) === v ? " on" : "");
+      b.textContent = label;
+      b.onclick = () => {
+        store.set("view:" + c.id, v);
+        show();
+        const nd = getData(cur);
+        if (!nd || Date.now() - (nd.at || 0) > STALE_MS) load(cur);
+      };
+      vb.appendChild(b);
+    }
+  }
+
   // 키워드 / 트렌드 칩
   const kw = $("kw");
   kw.textContent = "";
@@ -265,6 +295,9 @@ function show() {
       b.onclick = () => doSearch(k);
       kw.appendChild(b);
     }
+  } else if (c.mode === "trends" && d && d.trends && !d.trends.length) {
+    add(kw, "span", "", "급상승 검색어가 잠시 막혀서, 지금은 주요 헤드라인을 보여드려요.");
+    kw.lastChild.style.cssText = "font-size:12px;color:#6b7280";
   } else if (c.mode === "trends" && d && d.trends) {
     for (const t of d.trends) {
       const b = document.createElement("button");
@@ -297,13 +330,16 @@ function show() {
   const items = c.mode === "saved" ? store.get("saved") || [] : (d && d.items) || [];
   const list = $("list");
   list.textContent = "";
+  if (d && d.needKey && c.mode !== "saved") {
+    add(list, "div", "note", "💬 블로그·카페 반응은 카카오 키를 연결하면 보여요. (설정 방법은 README 참고)");
+  }
   if (!items.length) {
     const e = document.createElement("div");
     e.className = "empty";
     e.textContent = c.mode === "saved" ? "☆ 를 눌러 저장한 기사가 여기에 모여요."
       : c.mode === "foryou" && !topInterests(1).length
         ? "아직 관심사를 배우는 중이에요.\n다른 탭에서 기사를 몇 개 읽거나 ☆ 저장하면\n자주 보는 주제 위주로 여기에 모아드려요."
-      : loadingSet.has(cur) ? "불러오는 중…" : d ? "새 기사가 없어요." : "↻ 를 눌러 불러와 주세요.";
+      : loadingSet.has(dkey(cur)) ? "불러오는 중…" : d ? "새 기사가 없어요." : "↻ 를 눌러 불러와 주세요.";
     e.style.whiteSpace = "pre-line";
     list.appendChild(e);
     return;
@@ -330,6 +366,7 @@ function card(it, saved, score) {
   a.addEventListener("click", () => learn(it, 1));
   if (score >= 3) add(info, "span", "fav", "✨ 관심");
   if (it.date && Date.now() - new Date(it.date) < 3 * 3600e3) add(info, "span", "new", "NEW");
+  if (it.type) add(info, "span", "kind " + it.type, it.type === "cafe" ? "카페" : "블로그");
   if (it.source) add(info, "span", "", it.source);
   if (it.date) add(info, "span", "", "· " + timeAgo(it.date));
   if (it.keyword) add(info, "span", "tag", "#" + it.keyword);
@@ -360,29 +397,75 @@ function toggleSave(it, btn) {
 }
 
 // ===== 불러오기 =====
-async function load(id, force) {
+async function api(params) {
+  const r = await fetch("/api/news?" + params, { cache: "no-cache" });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || "서버 오류 " + r.status);
+  return j;
+}
+function mergeItems(a, b) {
+  const seen = new Set();
+  const out = [];
+  for (const it of [...a, ...b]) {
+    if (!it || !it.link || seen.has(it.link)) continue;
+    seen.add(it.link);
+    out.push(it);
+  }
+  return out.sort((x, y) => (y.date || "").localeCompare(x.date || ""));
+}
+const soft = (p) => p.catch((e) => ({ items: [], error: e.message }));
+
+async function load(id) {
   const c = getCat(id);
   if (!c || c.mode === "saved") { show(); return; }
-  if (loadingSet.has(id)) return;
-  loadingSet.add(id);
+  const key = dkey(id);
+  if (loadingSet.has(key)) return;
+  loadingSet.add(key);
   setLoading();
   if (id === cur && !getData(id)) show();
   try {
-    let kws = c.mode === "foryou" ? topInterests(8).map((e) => e[0]) : c.kw ? getKw(c).slice(0, 8) : [];
-    if (c.mode === "foryou" && !kws.length) return;
-    const url = c.mode === "trends"
-      ? "/api/news?mode=trends"
-      : "/api/news?mode=search&q=" + encodeURIComponent(kws.join("|"));
-    const r = await fetch(url, { cache: force ? "no-cache" : "default" });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(j.error || "서버 오류 " + r.status);
-    j.at = j.at || Date.now();
-    mem[id] = j;
-    if (id !== "search") store.set("cache:" + id, j);
+    const v = viewOf(c);
+    let data;
+    if (c.mode === "trends") {
+      const T = await api("mode=trends");
+      if (v === "news") data = T;
+      else {
+        let kws = (T.trends || []).slice(0, 6).map((t) => t.keyword);
+        if (!kws.length) kws = ["화제", "난리", "실시간 이슈"];
+        const S = await soft(api("mode=social&q=" + encodeURIComponent(kws.join("|"))));
+        if (S.error) toast("블로그·카페 불러오기 실패: " + S.error);
+        data = {
+          trends: T.trends,
+          items: v === "social" ? S.items : mergeItems(T.items || [], S.items),
+          source: [v === "all" ? T.source : "", S.needKey ? "" : S.source].filter(Boolean).join(" + "),
+          needKey: S.needKey,
+        };
+      }
+    } else {
+      const kws = c.mode === "foryou" ? topInterests(8).map((e) => e[0]) : getKw(c).slice(0, 8);
+      if (!kws.length) return;
+      const q = encodeURIComponent(kws.join("|"));
+      const [N, S] = await Promise.all([
+        v !== "social" ? soft(api("mode=search&q=" + q)) : null,
+        v !== "news" ? soft(api("mode=social&q=" + q)) : null,
+      ]);
+      const errs = [N && N.error, S && S.error].filter(Boolean);
+      const items = mergeItems((N && N.items) || [], (S && S.items) || []);
+      if (!items.length && errs.length) throw new Error(errs[0]);
+      if (errs.length) toast("일부만 불러왔어요: " + errs[0]);
+      data = {
+        items,
+        source: [N && N.source, S && !S.needKey ? S.source : ""].filter(Boolean).join(" + "),
+        needKey: S && S.needKey,
+      };
+    }
+    data.at = Date.now();
+    mem[key] = data;
+    if (id !== "search") store.set("cache:" + key, data);
   } catch (e) {
     toast("불러오기 실패: " + e.message);
   } finally {
-    loadingSet.delete(id);
+    loadingSet.delete(key);
     setLoading();
     if (id === cur) show();
   }
@@ -395,7 +478,7 @@ function doSearch(q) {
   if (!q) return;
   learn({ title: "", keyword: q }, 1.4);   // 직접 검색 = 관심 +2점
   searchCat ={ id: "search", name: "🔍 " + q, kw: [q], temp: true };
-  delete mem.search;
+  clearCat("search");
   $("searchbar").classList.remove("show");
   $("q").blur();
   select("search");
@@ -422,8 +505,7 @@ $("btnSave").onclick = () => {
   if (!list.length) { toast("키워드를 하나 이상 넣어주세요"); return; }
   const same = list.join("|") === c.kw.join("|");
   if (same) store.del("kw:" + c.id); else store.set("kw:" + c.id, list);
-  delete mem[c.id];
-  store.del("cache:" + c.id);
+  clearCat(c.id);
   $("sheet").classList.remove("show");
   toast("키워드를 저장했어요");
   load(c.id, true);
@@ -450,7 +532,7 @@ function openInterest() {
       delete I.terms[k];
       if (!I.blocked.includes(k)) I.blocked.push(k);
       store.set("interest", I); interestCache = null;
-      openInterest(); delete mem.foryou; show();
+      openInterest(); clearCat("foryou"); show();
     };
     row.appendChild(x);
     box.appendChild(row);
@@ -461,7 +543,7 @@ $("btnIClose").onclick = () => { $("sheet2").classList.remove("show"); if (cur =
 $("sheet2").onclick = (e) => { if (e.target === $("sheet2")) $("btnIClose").onclick(); };
 $("btnIReset").onclick = () => {
   if (!confirm("학습된 관심사를 모두 지울까요?")) return;
-  store.del("interest"); interestCache = null; delete mem.foryou; store.del("cache:foryou");
+  store.del("interest"); interestCache = null; clearCat("foryou");
   openInterest(); show(); toast("관심사를 초기화했어요");
 };
 
